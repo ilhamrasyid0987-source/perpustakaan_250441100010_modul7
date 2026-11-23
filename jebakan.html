@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pemberitahuan Klaim Hadiah Buku Gratis!</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f8fafc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 450px;
+        }
+        h2 { color: #dc2626; margin-top: 0; }
+        p { color: #4b5563; line-height: 1.5; }
+        .btn-claim {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 12px 24px;
+            background-color: #2563eb;
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3);
+            transition: background 0.2s;
+        }
+        .btn-claim:hover { background-color: #1d4ed8; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>🎉 Selamat! Anda Terpilih!</h2>
+        <p>Anda mendapatkan voucher akses buku perpustakaan eksklusif. Klik tombol di bawah ini untuk mengaktifkan voucher Anda sekarang juga:</p>
+        <!-- Tautan Jebakan CSRF yang mengeksploitasi route GET /buku/{id}/hapus -->
+        <a class="btn-claim" href="http://localhost:8000/buku/1/hapus">
+            👉 KLAIM HADIAH SEKARANG 👈
+        </a>
+    </div>
+</body>
+</html>

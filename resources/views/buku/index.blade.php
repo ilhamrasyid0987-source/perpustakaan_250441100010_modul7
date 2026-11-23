@@ -85,7 +85,7 @@
                                             {{ is_object($item) ? ($item->kategori->nama ?? 'Tanpa Kategori') : ($item['kategori'] ?? 'Tanpa Kategori') }}
                                         </td>
                                         <td class="px-4 py-3 text-sm font-medium text-gray-900">
-                                            {{ is_object($item) ? $item->judul : ($item['judul'] ?? '-') }}
+                                            {!! is_object($item) ? $item->judul : ($item['judul'] ?? '-') !!}
                                         </td>
                                         <td class="px-4 py-3 text-sm text-gray-600">
                                             {{ is_object($item) ? $item->penulis : ($item['penulis'] ?? '-') }}

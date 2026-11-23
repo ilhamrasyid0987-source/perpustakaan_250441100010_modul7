@@ -45,21 +45,11 @@ class PeminjamanController extends Controller
     }
 
     /**
-     * Menampilkan detail riwayat peminjaman tertentu.
-     * Memastikan siswa HANYA dapat melihat data peminjaman miliknya sendiri.
+     * Celah A4: Menampilkan detail peminjaman tanpa pemeriksaan kepemilikan (rentan IDOR)
      */
     public function show(Request $request, $id): View
     {
         $peminjaman = Peminjaman::with(['anggota', 'buku.kategori'])->findOrFail($id);
-        $user = $request->user();
-
-        // Validasi identitas pengguna untuk siswa
-        if ($user->hasRole('siswa')) {
-            $userAnggota = $user->anggota;
-            if (! $userAnggota || $peminjaman->anggota_id !== $userAnggota->id) {
-                abort(403, 'Akses ditolak: Anda tidak memiliki izin untuk melihat riwayat peminjaman siswa lain.');
-            }
-        }
 
         return view('peminjaman.show', compact('peminjaman'));
     }

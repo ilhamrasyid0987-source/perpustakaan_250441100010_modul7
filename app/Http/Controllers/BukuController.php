@@ -4,10 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Models\Buku;
 use App\Models\Kategori;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BukuController extends Controller
 {
+    /**
+     * Celah A2: Pencarian buku rentan SQL Injection melalui penggabungan string langsung
+     */
+    public function cari(Request $request): JsonResponse
+    {
+        $judul = $request->query('judul');
+        $hasil = DB::select("SELECT * FROM bukus WHERE judul = '$judul'");
+
+        return response()->json($hasil);
+    }
     // Menampilkan daftar buku
     public function index()
     {
