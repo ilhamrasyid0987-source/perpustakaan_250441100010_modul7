@@ -88,13 +88,13 @@ Route::middleware(['auth'])->group(function () {
     // Pencarian buku aman dengan parameter binding (Soal 2b)
     Route::get('/buku-cari', [BukuController::class, 'cari'])->name('buku.cari');
 
-    // Form Tambah Buku (Harus di atas /buku/{id} agar tidak bentrok)
+    // Form Tambah Buku (Gate kelola-buku menggantikan pemeriksaan role/permission sebelumnya)
     Route::get('/buku/create', [BukuController::class, 'create'])
-        ->middleware('permission:kelola-data-buku')
+        ->middleware('can:kelola-buku')
         ->name('buku.create');
 
     Route::post('/buku', [BukuController::class, 'store'])
-        ->middleware('permission:kelola-data-buku')
+        ->middleware('can:kelola-buku')
         ->name('buku.store');
 
     // Daftar Buku
@@ -107,17 +107,18 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('permission:lihat-daftar-buku')
         ->name('buku.show');
 
-    // Edit Buku
+    // Edit Buku (Gate kelola-buku)
     Route::get('/buku/{id}/edit', [BukuController::class, 'edit'])
-        ->middleware('permission:kelola-data-buku')
+        ->middleware('can:kelola-buku')
         ->name('buku.edit');
 
     Route::put('/buku/{id}', [BukuController::class, 'update'])
-        ->middleware('permission:kelola-data-buku')
+        ->middleware('can:kelola-buku')
         ->name('buku.update');
 
+    // Hapus Buku (Gate kelola-buku)
     Route::delete('/buku/{id}', [BukuController::class, 'destroy'])
-        ->middleware('permission:kelola-data-buku')
+        ->middleware('can:kelola-buku')
         ->name('buku.destroy');
 });
 

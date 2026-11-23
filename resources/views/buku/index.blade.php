@@ -12,7 +12,7 @@
                     <h2 class="text-2xl font-bold text-gray-800">Daftar Buku Perpustakaan</h2>
                     <p class="text-sm text-gray-600">Berikut adalah daftar koleksi buku yang tersedia di perpustakaan.</p>
                 </div>
-                @can('kelola-data-buku')
+                @can('kelola-buku')
                     <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">
                         Akses Pengelola Buku
                     </span>
@@ -25,8 +25,8 @@
 
             <div id="form-message" class="hidden mb-4 p-4 rounded-md" aria-live="polite"></div>
 
-            <div class="grid grid-cols-1 @can('kelola-data-buku') lg:grid-cols-3 @endcan gap-6">
-                @can('kelola-data-buku')
+            <div class="grid grid-cols-1 @can('kelola-buku') lg:grid-cols-3 @endcan gap-6">
+                @can('kelola-buku')
                     <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
                         <h3 id="form-title" class="text-lg font-bold text-gray-800 mb-4">Tambah Buku</h3>
 
@@ -66,7 +66,7 @@
                     </div>
                 @endcan
 
-                <div class="@can('kelola-data-buku') lg:col-span-2 @endcan">
+                <div class="@can('kelola-buku') lg:col-span-2 @endcan">
                     <div class="overflow-x-auto border border-gray-200 rounded-lg">
                         <table class="min-w-full divide-y divide-gray-200">
                             <thead class="bg-gray-50">
@@ -98,7 +98,7 @@
                                                 <a href="{{ route('buku.show', is_object($item) ? $item->id : $item['id']) }}" class="text-blue-600 hover:text-blue-900 font-medium text-xs bg-blue-50 px-2 py-1 rounded">
                                                     Detail
                                                 </a>
-                                                @can('kelola-data-buku')
+                                                @can('kelola-buku')
                                                     <button type="button" class="btn-edit text-yellow-600 hover:text-yellow-900 font-medium text-xs bg-yellow-50 px-2 py-1 rounded" data-id="{{ is_object($item) ? $item->id : $item['id'] }}">
                                                         Ubah
                                                     </button>
@@ -141,7 +141,7 @@
     const bookIdInput = document.getElementById('book-id');
 
     const apiUrl = '/api/buku';
-    const canManageBooks = @json(auth()->user()->can('kelola-data-buku'));
+    const canManageBooks = @json(auth()->user()->can('kelola-buku'));
 
     function showMessage(message, type = 'error') {
         if (!formMessage) return;
