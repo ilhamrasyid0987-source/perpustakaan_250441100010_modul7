@@ -85,7 +85,7 @@
                                             {{ is_object($item) ? ($item->kategori->nama ?? 'Tanpa Kategori') : ($item['kategori'] ?? 'Tanpa Kategori') }}
                                         </td>
                                         <td class="px-4 py-3 text-sm font-medium text-gray-900">
-                                            {!! is_object($item) ? $item->judul : ($item['judul'] ?? '-') !!}
+                                            {{ is_object($item) ? $item->judul : ($item['judul'] ?? '-') }}
                                         </td>
                                         <td class="px-4 py-3 text-sm text-gray-600">
                                             {{ is_object($item) ? $item->penulis : ($item['penulis'] ?? '-') }}
@@ -102,9 +102,13 @@
                                                     <button type="button" class="btn-edit text-yellow-600 hover:text-yellow-900 font-medium text-xs bg-yellow-50 px-2 py-1 rounded" data-id="{{ is_object($item) ? $item->id : $item['id'] }}">
                                                         Ubah
                                                     </button>
-                                                    <button type="button" class="btn-delete text-red-600 hover:text-red-900 font-medium text-xs bg-red-50 px-2 py-1 rounded" data-id="{{ is_object($item) ? $item->id : $item['id'] }}">
-                                                        Hapus
-                                                    </button>
+                                                    <form method="POST" action="{{ route('buku.destroy', is_object($item) ? $item->id : $item['id']) }}" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus buku ini?');">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="text-red-600 hover:text-red-900 font-medium text-xs bg-red-50 px-2 py-1 rounded">
+                                                            Hapus
+                                                        </button>
+                                                    </form>
                                                 @endcan
                                             </div>
                                         </td>

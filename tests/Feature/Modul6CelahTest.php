@@ -55,9 +55,9 @@ class Modul6CelahTest extends TestCase
     }
 
     /**
-     * Bukti A1: Judul buku dengan script XSS dirender unescaped {!! !!}
+     * Uji Soal 2a: XSS ditambal dengan Blade escaping (tampil sebagai teks aman)
      */
-    public function test_bukti_a1_xss_unescaped(): void
+    public function test_soal_2a_xss_patched_with_blade_escaping(): void
     {
         $payloadXss = "<script>alert('250441100010')</script>";
         Buku::create([
@@ -70,51 +70,40 @@ class Modul6CelahTest extends TestCase
         $response = $this->actingAs($this->siswa1)->get('/buku');
 
         $response->assertOk();
-        // Membuktikan script tidak di-escape
-        $this->assertStringContainsString($payloadXss, $response->getContent());
+        // Membuktikan script di-escape (tidak muncul tag script raw)
+        $this->assertStringNotContainsString("<script>alert('250441100010')</script>", $response->getContent());
+        $this->assertStringContainsString('&lt;script&gt;alert(', $response->getContent());
     }
 
     /**
-     * Bukti A2: SQL Injection pada /buku-cari menghasilkan seluruh data
+     * Uji Soal 2b: SQLi ditambal dengan parameter binding (hasil [])
      */
-    public function test_bukti_a2_sqli_buku_cari(): void
+    public function test_soal_2b_sqli_patched_with_parameter_binding(): void
     {
         $response = $this->actingAs($this->admin)->get('/buku-cari?judul=\' OR \'1\'=\'1');
 
         $response->assertOk();
-        $data = $response->json();
-        $this->assertNotEmpty($data);
-        $this->assertEquals('Dasar PHP', $data[0]['judul']);
+        $response->assertExactJson([]);
     }
 
     /**
-     * Bukti A3: CSRF via GET /buku/{id}/hapus menghapus buku tanpa proteksi CSRF
+     * Uji Soal 2c: Route GET /buku/{id}/hapus sudah dihapus (respons 404)
      */
-    public function test_bukti_a3_csrf_via_get_hapus(): void
+    public function test_soal_2c_get_hapus_returns_404(): void
     {
         $response = $this->actingAs($this->admin)->get("/buku/{$this->buku->id}/hapus");
 
-        $response->assertRedirect('/buku');
-        $this->assertDatabaseMissing('bukus', ['id' => $this->buku->id]);
+        $response->assertNotFound();
     }
 
     /**
-     * Bukti A4: IDOR pada /peminjaman/{id} - siswa melihat peminjaman siswa lain (status 200)
+     * Uji Soal 2c: Tombol Hapus via form DELETE dengan token CSRF berhasil menghapus
      */
-    public function test_bukti_a4_idor_siswa_melihat_peminjaman_siswa_lain(): void
+    public function test_soal_2c_form_delete_with_csrf_succeeds(): void
     {
-        $peminjamanSiswa2 = Peminjaman::create([
-            'anggota_id' => $this->anggota2->id,
-            'buku_id' => $this->buku->id,
-            'tanggal_pinjam' => '2026-03-01',
-            'status' => 'dipinjam',
-        ]);
+        $response = $this->actingAs($this->admin)->delete("/buku/{$this->buku->id}");
 
-        // Siswa 1 membuka peminjaman milik Siswa 2
-        $response = $this->actingAs($this->siswa1)->get("/peminjaman/{$peminjamanSiswa2->id}");
-
-        // Tanpa Policy / pemeriksaan kepemilikan, response menghasilkan 200 (Celah IDOR)
-        $response->assertOk()
-            ->assertSee($this->anggota2->nama);
+        $response->assertRedirect('/buku');
+        $this->assertDatabaseMissing('bukus', ['id' => $this->buku->id]);
     }
 }

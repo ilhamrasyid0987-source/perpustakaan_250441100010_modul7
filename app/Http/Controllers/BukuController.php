@@ -11,12 +11,12 @@ use Illuminate\Support\Facades\DB;
 class BukuController extends Controller
 {
     /**
-     * Celah A2: Pencarian buku rentan SQL Injection melalui penggabungan string langsung
+     * Pencarian buku aman dengan SQL Parameter Binding (Menutup celah A2)
      */
     public function cari(Request $request): JsonResponse
     {
         $judul = $request->query('judul');
-        $hasil = DB::select("SELECT * FROM bukus WHERE judul = '$judul'");
+        $hasil = DB::select('SELECT * FROM bukus WHERE judul = ?', [$judul]);
 
         return response()->json($hasil);
     }

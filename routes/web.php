@@ -85,11 +85,8 @@ Route::middleware(['auth', 'permission:kelola-data-pengguna'])->group(function (
 
 // Manajemen Data Buku
 Route::middleware(['auth'])->group(function () {
-    // Celah A2: Pencarian buku rentan SQL Injection
+    // Pencarian buku aman dengan parameter binding (Soal 2b)
     Route::get('/buku-cari', [BukuController::class, 'cari'])->name('buku.cari');
-
-    // Celah A3: Penghapusan buku via method GET rentan CSRF
-    Route::get('/buku/{id}/hapus', [BukuController::class, 'destroy'])->name('buku.hapus.get');
 
     // Form Tambah Buku (Harus di atas /buku/{id} agar tidak bentrok)
     Route::get('/buku/create', [BukuController::class, 'create'])
