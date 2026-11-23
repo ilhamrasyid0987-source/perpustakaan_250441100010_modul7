@@ -45,11 +45,14 @@ class PeminjamanController extends Controller
     }
 
     /**
-     * Celah A4: Menampilkan detail peminjaman tanpa pemeriksaan kepemilikan (rentan IDOR)
+     * Soal 4: Menampilkan detail peminjaman dengan otorisasi via PeminjamanPolicy::view().
+     * Admin bypass via Policy::before(). Siswa hanya bisa melihat miliknya.
      */
     public function show(Request $request, $id): View
     {
         $peminjaman = Peminjaman::with(['anggota', 'buku.kategori'])->findOrFail($id);
+
+        $this->authorize('view', $peminjaman);
 
         return view('peminjaman.show', compact('peminjaman'));
     }
