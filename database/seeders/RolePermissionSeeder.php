@@ -101,12 +101,12 @@ class RolePermissionSeeder extends Seeder
             'ubah-profil-sendiri',
         ]);
 
-        // Create default testing/demo users if they do not exist
-        $adminUser = User::firstOrCreate(
+        // Modul 6 Soal 5 (c): Ganti password akun admin bawaan seeder agar 'password' tidak lagi dapat dipakai login
+        $adminUser = User::updateOrCreate(
             ['email' => 'admin@perpustakaan.com'],
             [
                 'name' => 'Administrator',
-                'password' => Hash::make('password'),
+                'password' => Hash::make('@Perpus250441100010#Admin!'),
             ]
         );
         if (! $adminUser->hasRole('admin')) {

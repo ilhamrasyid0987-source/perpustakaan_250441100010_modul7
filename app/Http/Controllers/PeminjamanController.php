@@ -7,6 +7,7 @@ use App\Models\Buku;
 use App\Models\Peminjaman;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class PeminjamanController extends Controller
@@ -52,7 +53,8 @@ class PeminjamanController extends Controller
     {
         $peminjaman = Peminjaman::with(['anggota', 'buku.kategori'])->findOrFail($id);
 
-        $this->authorize('view', $peminjaman);
+        // Modul 6 Soal 4: Panggil Gate::authorize('view', $peminjaman)
+        Gate::authorize('view', $peminjaman);
 
         return view('peminjaman.show', compact('peminjaman'));
     }

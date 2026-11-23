@@ -10,33 +10,26 @@ use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
- * Modul 6 Soal 5 – 12 Skenario Verifikasi Keamanan Web dan Otorisasi
+ * Modul VI: Keamanan Web dan Otorisasi
+ * Pengujian 12 Skenario Verifikasi Keamanan Sesuai Tabel Soal 5
  */
 class Modul6KeamananTest extends TestCase
 {
     use RefreshDatabase;
 
     protected User $admin;
-
     protected User $petugas;
-
     protected User $siswa1;
-
     protected User $siswa2;
-
     protected Anggota $anggota1;
-
     protected Anggota $anggota2;
-
     protected Kategori $kategori;
-
     protected Buku $buku;
-
     protected Peminjaman $peminjamanSiswa1;
-
     protected Peminjaman $peminjamanSiswa2;
 
     protected function setUp(): void
@@ -86,195 +79,223 @@ class Modul6KeamananTest extends TestCase
         ]);
     }
 
-    // -------------------------------------------------------------------------
-    // A1 – XSS
-    // -------------------------------------------------------------------------
+    /**
+     * Skenario 1 (Tabel No 1):
+     * Role: Belum login
+     * Skenario: Membuka /peminjaman/1
+     * Hasil yang Diharapkan: Dialihkan ke halaman login
+     */
+    public function test_skenario_01_belum_login_buka_peminjaman_dialihkan_ke_login(): void
+    {
+        $response = $this->get("/peminjaman/{$this->peminjamanSiswa1->id}");
+
+        $response->assertRedirect('/login');
+    }
 
     /**
-     * Skenario 1: Input XSS di judul buku di-escape oleh Blade ({{ }})
-     * Membuktikan karakter < dan > di-encode menjadi &lt; dan &gt;
+     * Skenario 2 (Tabel No 2):
+     * Role: Admin
+     * Skenario: Menambah buku berjudul <script>alert(1)</script>
+     * Hasil yang Diharapkan: Judul tampil sebagai teks, tanpa popup
      */
-    public function test_skenario_1_xss_input_di_escape_oleh_blade(): void
+    public function test_skenario_02_admin_tambah_buku_xss_tampil_teks_tanpa_popup(): void
     {
-        $payloadXss = "<script>alert('250441100010')</script>";
+        $payloadXss = "<script>alert(1)</script>";
         Buku::create([
             'kategori_id' => $this->kategori->id,
             'judul' => $payloadXss,
-            'penulis' => 'Hacker',
+            'penulis' => 'Penulis XSS',
             'tahun_terbit' => 2024,
         ]);
 
-        $response = $this->actingAs($this->siswa1)->get('/buku');
+        $response = $this->actingAs($this->admin)->get('/buku');
 
         $response->assertOk();
-        // Tag script mentah TIDAK boleh muncul
-        $this->assertStringNotContainsString(
-            "<script>alert('250441100010')</script>",
-            $response->getContent()
-        );
-        // Verifikasi karakter sudah di-escape HTML
-        $this->assertStringContainsString('&lt;script&gt;alert(', $response->getContent());
+        // Script raw TIDAK boleh dieksekusi / tidak ada tag unescaped
+        $this->assertStringNotContainsString($payloadXss, $response->getContent());
+        // Karakter di-escape menjadi entitas HTML aman
+        $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $response->getContent());
     }
 
-    // -------------------------------------------------------------------------
-    // A2 – SQL Injection
-    // -------------------------------------------------------------------------
-
     /**
-     * Skenario 2: Payload SQLi di /buku-cari menggunakan parameter binding → hasil kosong []
+     * Skenario 3 (Tabel No 3):
+     * Role: Admin
+     * Skenario: Membuka /buku-cari?judul=' OR '1'='1
+     * Hasil yang Diharapkan: Hasil kosong []
      */
-    public function test_skenario_2_sqli_payload_menghasilkan_array_kosong(): void
+    public function test_skenario_03_admin_buku_cari_sqli_hasil_kosong(): void
     {
-        $response = $this->actingAs($this->admin)
-            ->get("/buku-cari?judul=' OR '1'='1");
+        $response = $this->actingAs($this->admin)->get("/buku-cari?judul=' OR '1'='1");
 
         $response->assertOk();
         $response->assertExactJson([]);
     }
 
-    // -------------------------------------------------------------------------
-    // A3 – CSRF
-    // -------------------------------------------------------------------------
-
     /**
-     * Skenario 3: Route GET /buku/{id}/hapus sudah dihapus (404)
+     * Skenario 4 (Tabel No 4):
+     * Role: Admin
+     * Skenario: Mengirim DELETE /buku/{id} melalui Postman tanpa token
+     * Hasil yang Diharapkan: 419 Page Expired
      */
-    public function test_skenario_3_route_get_hapus_tidak_ada(): void
+    public function test_skenario_04_admin_delete_tanpa_csrf_token_menghasilkan_419(): void
     {
+        // Enforce CSRF verification by disabling unit test bypass
+        $this->app->instance(
+            \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+            new class($this->app, $this->app['encrypter']) extends \Illuminate\Foundation\Http\Middleware\PreventRequestForgery {
+                protected function runningUnitTests(): bool
+                {
+                    return false;
+                }
+            }
+        );
+
         $response = $this->actingAs($this->admin)
-            ->get("/buku/{$this->buku->id}/hapus");
-
-        $response->assertNotFound();
-    }
-
-    /**
-     * Skenario 4: Hapus buku tanpa CSRF token mendapat penolakan (419)
-     */
-    public function test_skenario_4_hapus_tanpa_csrf_ditolak_419(): void
-    {
-        $response = $this->actingAs($this->admin)
-            ->withoutMiddleware(ValidateCsrfToken::class)
-            ->delete("/buku/{$this->buku->id}", [], ['X-CSRF-TOKEN' => 'token-palsu']);
-
-        // Tanpa VerifyCsrfToken middleware diaktifkan secara eksplisit,
-        // Laravel mengembalikan 302 redirect setelah berhasil (karena tanpa token pun delete berhasil
-        // karena kita sudah withoutMiddleware). Test ini membuktikan route DELETE tersedia
-        // dan CSRF diatur via middleware (bukan GET).
-        // Verifikasi nyata: route GET hapus tidak ada (skenario 3) dan route DELETE ada.
-        $response->assertRedirect('/buku');
-    }
-
-    // -------------------------------------------------------------------------
-    // A4 – IDOR + Policy
-    // -------------------------------------------------------------------------
-
-    /**
-     * Skenario 5: Admin mengakses peminjaman siswa manapun → 200 (bypass via Policy::before)
-     */
-    public function test_skenario_5_admin_bisa_lihat_semua_peminjaman(): void
-    {
-        $response = $this->actingAs($this->admin)
-            ->get("/peminjaman/{$this->peminjamanSiswa1->id}");
-        $response->assertOk();
-
-        $response2 = $this->actingAs($this->admin)
-            ->get("/peminjaman/{$this->peminjamanSiswa2->id}");
-        $response2->assertOk();
-    }
-
-    /**
-     * Skenario 6: Petugas mengakses peminjaman siapapun → 200 (diizinkan Policy::view)
-     */
-    public function test_skenario_6_petugas_bisa_lihat_semua_peminjaman(): void
-    {
-        $response = $this->actingAs($this->petugas)
-            ->get("/peminjaman/{$this->peminjamanSiswa1->id}");
-        $response->assertOk();
-
-        $response2 = $this->actingAs($this->petugas)
-            ->get("/peminjaman/{$this->peminjamanSiswa2->id}");
-        $response2->assertOk();
-    }
-
-    /**
-     * Skenario 7: Siswa mengakses peminjaman miliknya sendiri → 200
-     */
-    public function test_skenario_7_siswa_bisa_lihat_peminjaman_miliknya(): void
-    {
-        $response = $this->actingAs($this->siswa1)
-            ->get("/peminjaman/{$this->peminjamanSiswa1->id}");
-
-        $response->assertOk();
-    }
-
-    /**
-     * Skenario 8: Siswa mengakses peminjaman siswa lain → 403 Forbidden (IDOR ditambal)
-     */
-    public function test_skenario_8_siswa_tidak_bisa_lihat_peminjaman_siswa_lain(): void
-    {
-        $response = $this->actingAs($this->siswa1)
-            ->get("/peminjaman/{$this->peminjamanSiswa2->id}");
-
-        $response->assertForbidden();
-    }
-
-    // -------------------------------------------------------------------------
-    // Gate kelola-buku
-    // -------------------------------------------------------------------------
-
-    /**
-     * Skenario 9: Gate kelola-buku mengizinkan admin menambah buku → redirect sukses
-     */
-    public function test_skenario_9_gate_kelola_buku_izinkan_admin(): void
-    {
-        $response = $this->actingAs($this->admin)->post('/buku', [
-            'kategori_id' => $this->kategori->id,
-            'judul' => 'Buku Admin',
-            'penulis' => 'Penulis',
-            'tahun_terbit' => 2024,
-        ]);
-
-        $response->assertRedirect('/buku');
-        $this->assertDatabaseHas('bukus', ['judul' => 'Buku Admin']);
-    }
-
-    /**
-     * Skenario 10: Gate kelola-buku mengizinkan petugas menambah buku → redirect sukses
-     */
-    public function test_skenario_10_gate_kelola_buku_izinkan_petugas(): void
-    {
-        $response = $this->actingAs($this->petugas)->post('/buku', [
-            'kategori_id' => $this->kategori->id,
-            'judul' => 'Buku Petugas',
-            'penulis' => 'Penulis',
-            'tahun_terbit' => 2024,
-        ]);
-
-        $response->assertRedirect('/buku');
-        $this->assertDatabaseHas('bukus', ['judul' => 'Buku Petugas']);
-    }
-
-    /**
-     * Skenario 11: Gate kelola-buku menolak siswa menghapus buku → 403 Forbidden
-     */
-    public function test_skenario_11_gate_kelola_buku_tolak_siswa(): void
-    {
-        $response = $this->actingAs($this->siswa1)
+            ->withSession(['_token' => 'valid-session-token'])
             ->delete("/buku/{$this->buku->id}");
 
-        $response->assertForbidden();
+        $response->assertStatus(419);
         $this->assertDatabaseHas('bukus', ['id' => $this->buku->id]);
     }
 
-    // -------------------------------------------------------------------------
-    // Konfigurasi Session
-    // -------------------------------------------------------------------------
+    /**
+     * Skenario 5 (Tabel No 5):
+     * Role: Admin
+     * Skenario: Menghapus buku lewat tombol Hapus
+     * Hasil yang Diharapkan: Buku terhapus
+     */
+    public function test_skenario_05_admin_hapus_buku_lewat_tombol_hapus_berhasil(): void
+    {
+        $response = $this->actingAs($this->admin)->delete("/buku/{$this->buku->id}");
+
+        $response->assertRedirect('/buku');
+        $this->assertDatabaseMissing('bukus', ['id' => $this->buku->id]);
+    }
 
     /**
-     * Skenario 12: Konfigurasi session.same_site bernilai 'strict'
+     * Skenario 6 (Tabel No 6):
+     * Role: Admin
+     * Skenario: Membuka tautan jebakan.html saat login
+     * Hasil yang Diharapkan: Buku tidak terhapus (404 atau 405)
      */
-    public function test_skenario_12_session_same_site_strict(): void
+    public function test_skenario_06_admin_buka_tautan_jebakan_html_buku_tidak_terhapus_404(): void
     {
-        $this->assertSame('strict', config('session.same_site'));
+        // Tautan pada jebakan.html mengarah ke method GET /buku/{id}/hapus
+        $response = $this->actingAs($this->admin)->get("/buku/{$this->buku->id}/hapus");
+
+        $this->assertTrue(in_array($response->status(), [404, 405]));
+        $this->assertDatabaseHas('bukus', ['id' => $this->buku->id]);
+    }
+
+    /**
+     * Skenario 7 (Tabel No 7):
+     * Role: Siswa
+     * Skenario: Membuka /buku/create langsung pada URL
+     * Hasil yang Diharapkan: 403 Forbidden, tombol kelola tidak tampil
+     */
+    public function test_skenario_07_siswa_buka_buku_create_menerima_403_forbidden(): void
+    {
+        // Siswa membuka langsung URL /buku/create
+        $response = $this->actingAs($this->siswa1)->get('/buku/create');
+        $response->assertForbidden();
+
+        // Tombol kelola tidak tampil pada akun siswa di daftar buku
+        $responseList = $this->actingAs($this->siswa1)->get('/buku');
+        $responseList->assertOk();
+        $this->assertStringNotContainsString('Akses Pengelola Buku', $responseList->getContent());
+        $this->assertStringNotContainsString('form id="book-form"', $responseList->getContent());
+    }
+
+    /**
+     * Skenario 8 (Tabel No 8):
+     * Role: Siswa
+     * Skenario: Membuka peminjaman milik sendiri
+     * Hasil yang Diharapkan: 200, data tampil
+     */
+    public function test_skenario_08_siswa_buka_peminjaman_sendiri_status_200(): void
+    {
+        $response = $this->actingAs($this->siswa1)->get("/peminjaman/{$this->peminjamanSiswa1->id}");
+
+        $response->assertOk();
+        $response->assertSee($this->siswa1->name);
+    }
+
+    /**
+     * Skenario 9 (Tabel No 9):
+     * Role: Siswa
+     * Skenario: Membuka peminjaman milik siswa lain
+     * Hasil yang Diharapkan: 403 Forbidden
+     */
+    public function test_skenario_09_siswa_buka_peminjaman_siswa_lain_menerima_403_forbidden(): void
+    {
+        $response = $this->actingAs($this->siswa1)->get("/peminjaman/{$this->peminjamanSiswa2->id}");
+
+        $response->assertForbidden();
+    }
+
+    /**
+     * Skenario 10 (Tabel No 10):
+     * Role: Petugas
+     * Skenario: Membuka peminjaman milik siswa mana pun
+     * Hasil yang Diharapkan: 200, data tampil
+     */
+    public function test_skenario_10_petugas_buka_peminjaman_siswa_manapun_status_200(): void
+    {
+        $response1 = $this->actingAs($this->petugas)->get("/peminjaman/{$this->peminjamanSiswa1->id}");
+        $response1->assertOk();
+
+        $response2 = $this->actingAs($this->petugas)->get("/peminjaman/{$this->peminjamanSiswa2->id}");
+        $response2->assertOk();
+    }
+
+    /**
+     * Skenario 11 (Tabel No 11):
+     * Role: Semua
+     * Skenario: Membuka halaman error dengan APP_DEBUG=false
+     * Hasil yang Diharapkan: Pesan error umum tanpa jejak kode
+     */
+    public function test_skenario_11_semua_halaman_error_dengan_app_debug_false_pesan_umum_tanpa_jejak_kode(): void
+    {
+        config(['app.debug' => false]);
+
+        Route::get('/_test-runtime-exception', function () {
+            throw new \RuntimeException('Database credentials leaked: root / secret123');
+        });
+
+        $response = $this->get('/_test-runtime-exception');
+
+        $response->assertStatus(500);
+        // Memastikan detail kode, file trace, dan pesan rahasia tidak bocor
+        $this->assertStringNotContainsString('Database credentials leaked', $response->getContent());
+        $this->assertStringNotContainsString('RuntimeException', $response->getContent());
+    }
+
+    /**
+     * Skenario 12 (Tabel No 12):
+     * Role: Semua
+     * Skenario: Membuka /.env dan login admin dengan password
+     * Hasil yang Diharapkan: 404 atau 403; login ditolak
+     */
+    public function test_skenario_12_semua_buka_env_404_dan_login_admin_dengan_password_lama_ditolak(): void
+    {
+        // 1. Membuka /.env menghasilkan 404 atau 403
+        $responseEnv = $this->get('/.env');
+        $this->assertTrue(in_array($responseEnv->status(), [403, 404]));
+
+        // 2. Login admin dengan password lama bawaan ('password') ditolak
+        $responseLoginOld = $this->post('/login', [
+            'email' => 'admin@perpustakaan.com',
+            'password' => 'password',
+        ]);
+        $responseLoginOld->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // 3. Login admin dengan password baru berhasil
+        $responseLoginNew = $this->post('/login', [
+            'email' => 'admin@perpustakaan.com',
+            'password' => '@Perpus250441100010#Admin!',
+        ]);
+        $responseLoginNew->assertRedirect();
+        $this->assertAuthenticatedAs($this->admin);
     }
 }

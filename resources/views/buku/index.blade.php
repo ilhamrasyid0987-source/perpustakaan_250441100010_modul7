@@ -12,15 +12,20 @@
                     <h2 class="text-2xl font-bold text-gray-800">Daftar Buku Perpustakaan</h2>
                     <p class="text-sm text-gray-600">Berikut adalah daftar koleksi buku yang tersedia di perpustakaan.</p>
                 </div>
-                @can('kelola-buku')
-                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">
-                        Akses Pengelola Buku
-                    </span>
-                @else
-                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
-                        Mode Siswa / Pembaca
-                    </span>
-                @endcan
+                <div class="flex items-center space-x-3">
+                    @can('kelola-buku')
+                        <a href="{{ route('buku.create') }}" class="inline-flex items-center px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md text-xs font-semibold shadow-sm transition">
+                            + Tambah Buku
+                        </a>
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">
+                            Akses Pengelola Buku
+                        </span>
+                    @else
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
+                            Mode Siswa / Pembaca
+                        </span>
+                    @endcan
+                </div>
             </div>
 
             <div id="form-message" class="hidden mb-4 p-4 rounded-md" aria-live="polite"></div>
@@ -99,9 +104,9 @@
                                                     Detail
                                                 </a>
                                                 @can('kelola-buku')
-                                                    <button type="button" class="btn-edit text-yellow-600 hover:text-yellow-900 font-medium text-xs bg-yellow-50 px-2 py-1 rounded" data-id="{{ is_object($item) ? $item->id : $item['id'] }}">
+                                                    <a href="{{ route('buku.edit', is_object($item) ? $item->id : $item['id']) }}" class="text-yellow-600 hover:text-yellow-900 font-medium text-xs bg-yellow-50 px-2 py-1 rounded">
                                                         Ubah
-                                                    </button>
+                                                    </a>
                                                     <form method="POST" action="{{ route('buku.destroy', is_object($item) ? $item->id : $item['id']) }}" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus buku ini?');">
                                                         @csrf
                                                         @method('DELETE')

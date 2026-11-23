@@ -170,4 +170,9 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
+// Modul 6 Soal 5: Proteksi berkas konfigurasi .env terhadap akses web langsung
+Route::get('/.env', function () {
+    abort(404, 'File Not Found');
+});
+
 require __DIR__.'/auth.php';

@@ -44,9 +44,14 @@
         <h2>🎉 Selamat! Anda Terpilih!</h2>
         <p>Anda mendapatkan voucher akses buku perpustakaan eksklusif. Klik tombol di bawah ini untuk mengaktifkan voucher Anda sekarang juga:</p>
         <!-- Tautan Jebakan CSRF yang mengeksploitasi route GET /buku/{id}/hapus -->
-        <a class="btn-claim" href="http://localhost:8000/buku/1/hapus">
-            👉 KLAIM HADIAH SEKARANG 👈
-        </a>
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 20px;">
+            <a class="btn-claim" href="http://localhost:8000/buku/1/hapus">
+                👉 KLAIM VOUCHER (localhost:8000) 👈
+            </a>
+            <a class="btn-claim" href="http://perpustakaan.test/buku/1/hapus" style="background-color: #059669;">
+                👉 KLAIM VOUCHER (perpustakaan.test) 👈
+            </a>
+        </div>
     </div>
 </body>
 </html>

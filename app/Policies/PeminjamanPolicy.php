@@ -20,16 +20,23 @@ class PeminjamanPolicy
     }
 
     /**
-     * Soal 4: view – petugas boleh lihat semua; siswa hanya miliknya sendiri.
+     * Soal 4: view – admin dan petugas boleh melihat semua peminjaman; siswa hanya miliknya sendiri.
      */
     public function view(User $user, Peminjaman $peminjaman): bool
     {
-        if ($user->hasRole('petugas')) {
+        if ($user->hasRole('admin') || $user->hasRole('petugas')) {
             return true;
         }
 
         // Siswa hanya boleh melihat peminjaman miliknya
-        return $user->anggota !== null
-            && $peminjaman->anggota_id === $user->anggota->id;
+        if ($user->anggota !== null && (int) $peminjaman->anggota_id === (int) $user->anggota->id) {
+            return true;
+        }
+
+        if ($peminjaman->anggota && (int) $peminjaman->anggota->user_id === (int) $user->id) {
+            return true;
+        }
+
+        return false;
     }
 }
